@@ -1,0 +1,61 @@
+services:
+  app:
+    build: .
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/securebank
+      DB_USERNAME: securebank
+      DB_PASSWORD: securebank
+      JWT_SECRET: change-this-secret-to-at-least-64-characters-for-production-use-now
+      JWT_ACCESS_TOKEN_EXPIRATION: 900000
+      JWT_REFRESH_TOKEN_EXPIRATION: 604800000
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      ADMIN_EMAIL: admin@securebank.local
+      ADMIN_PASSWORD: Admin123!
+    ports:
+      - "8080:8080"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: securebank
+      POSTGRES_USER: securebank
+      POSTGRES_PASSWORD: securebank
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    profiles: ["observability"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    profiles: ["observability"]
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres-data:
